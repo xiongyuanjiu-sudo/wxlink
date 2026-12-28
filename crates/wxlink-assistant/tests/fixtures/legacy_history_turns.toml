@@ -1,0 +1,30 @@
+# 跨 crate 共享 fixture（wxlink-assistant 与 wxlink-gui 测试共用）。
+# 代表性旧配置：[llm] 里仍留着废弃的 history_turns = 6。
+# 所有会话地址均为合成占位符，不含任何真实 wxid 或昵称。
+targets = ["wxid_synthetic_peer", "syntheticgroup01@chatroom"]
+allow = ["wxid_synthetic_peer", "syntheticgroup01@chatroom"]
+fallback = "稍后回复你"
+reply_in_group = false
+draft_mode = true
+
+[llm]
+enabled = false
+base_url = "http://127.0.0.1:3000/v1"
+api_key = "${WXLINK_FIXTURE_LLM_KEY}"
+model = "synthetic-model"
+system_prompt = "你是测试助手"
+max_tokens = 300
+temperature = 0.85
+timeout_secs = 30
+history_turns = 6
+context_tokens = 20000
+context_recent = 8
+
+[llm.quota]
+enabled = true
+calls_per_hour = 30
+calls_per_day = 200
+daily_cost = 5.0
+
+[keywords]
+"在吗" = "在的"

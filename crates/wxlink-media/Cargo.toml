@@ -1,0 +1,17 @@
+[package]
+name = "wxlink-media"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "WxLink 离线媒体层：图片 .dat 解密、本地附件索引与物化，不依赖 core 或微信进程"
+
+[lints]
+workspace = true
+
+[dependencies]
+wxlink-common.workspace = true
+wxlink-message = { workspace = true, features = ["parser"] }
+aes.workspace = true
+md5 = "0.7"

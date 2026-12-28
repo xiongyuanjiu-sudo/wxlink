@@ -1,0 +1,51 @@
+# Weixin 4.1.15.56 —— RVA 表
+#
+# 适配新版本 = 复制本文件改名 + 重新填值。代码一行不用改。
+#
+# 取值依据：work/13-active-send/src/ilink_v7.cpp（已实测送达）
+
+[meta]
+weixin_version = "4.1.15.56"
+dll_size       = 204305968
+dll_sha256     = "E0428A7B691853DE496532523C2C09AA095F90941C37C9F4CFB3F137F3C66556"
+
+[rva]
+# 消息对象工厂： void* f(void* out16); out16[0]=obj, out16[1]=blk
+factory_a      = 0x709160
+# 微信自己的 malloc
+wxmalloc       = 0x754BCDC
+# build_param1： f(rcx 不用, rdx=A, r8=&vec3)，写 A+0x38 = param1
+build_param1   = 0x19B9D10
+# 主入口：造 param2 + 派发 send_message
+dispatch_52f0  = 0x19E52F0
+# 准备层（备选入口）
+prep_5060      = 0x19E5060
+# 真正的发送（纯虚函数，不能裸调）
+send_message   = 0x19E5F00
+# param2 构造 / 深拷贝
+create_param2  = 0x000F910
+copy_param2    = 0x005F2B0
+
+[vtable]
+param1         = 0x92EA088
+message_c      = 0x9026B48
+block_c        = 0x9026AB8
+
+[global]
+# 全局 dispatcher 根（运行期初始化，静态为 0）
+dispatcher_root = 0xBB92FA0
+# [root + sender_offset] = sender
+sender_offset   = 0x310
+verified        = true
+
+[sqlite]
+# 微信内置 sqlite3 API 表
+api_table      = 0x9A907F0
+sqlite3_vfs    = 0xB9DA500
+
+[struct]
+# 消息对象字段
+msg_receiver   = 0x0B0
+msg_content    = 0x758
+msg_type       = 0x118
+msg_flag_1c8   = 0x1C8

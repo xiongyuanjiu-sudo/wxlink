@@ -1,0 +1,54 @@
+[package]
+name = "wxlink-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["host"]
+events = ["dep:wxlink-bot", "dep:serde_json", "dep:tracing"]
+host = ["events", "dep:wxlink-core", "dep:wxlink-assistant", "dep:wxlink-ai", "dep:wxlink-ipc", "wxlink-bot/host", "dep:wxlink-vault", "dep:wxlink-paths", "dep:tracing-subscriber", "dep:windows"]
+
+[[bin]]
+name = "wxlink-engine"
+path = "src/main.rs"
+required-features = ["host"]
+
+# 调试客户端：发一个请求，原样打印响应 JSON。
+# 没有它就只能靠 GUI 验证 engine，而 GUI 还在开发中。
+[[bin]]
+name = "wxlink-ctl"
+path = "src/bin/ctl.rs"
+required-features = ["host"]
+
+[[test]]
+name = "engine_live"
+required-features = ["host"]
+
+[[test]]
+name = "event_sources"
+required-features = ["events"]
+
+[dependencies]
+wxlink-core = { workspace = true, optional = true }
+wxlink-assistant = { workspace = true, optional = true }
+wxlink-ai = { workspace = true, optional = true }
+wxlink-message.workspace = true
+wxlink-ipc = { workspace = true, optional = true }
+wxlink-paths = { workspace = true, optional = true }
+wxlink-bot = { path = "../wxlink-bot", optional = true, default-features = false }
+wxlink-vault = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+tracing = { workspace = true, optional = true }
+tracing-subscriber = { workspace = true, features = ["env-filter"], optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, optional = true }
+
+[dev-dependencies]
+wxlink-formats.workspace = true
+rusqlite.workspace = true

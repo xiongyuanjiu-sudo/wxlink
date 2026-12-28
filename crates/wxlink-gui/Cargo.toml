@@ -1,0 +1,71 @@
+[package]
+name = "wxlink-gui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "wxlink 桌面端：微信状态、会话、消息与自动回复的可视化界面"
+
+[lints]
+workspace = true
+
+[dependencies]
+wxlink-paths.workspace = true
+wxlink-ipc = { workspace = true }
+wxlink-catalog.workspace = true
+wxlink-vault.workspace = true
+wxlink-common.workspace = true
+wxlink-message.workspace = true
+serde = { workspace = true }
+serde_json = { workspace = true }
+# 档案附件离线预览：只启用 PNG/JPEG 解码，复用 eframe 已带入的 image 版本；
+# GIF/WebP 仍可由静态站点在浏览器中显示，不在桌面端额外引入整套图片管线。
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+
+# 配置编辑器用：可以在**保留注释和排版**的前提下改 TOML。
+#
+# 为什么不是 toml + 反序列化：那样保存一次就会把文件里所有解释性注释抹掉。
+# 用户的 bot-config.toml 里有大量「为什么这么配」的说明，那是资产，不能丢。
+toml_edit = "0.22"
+
+# 用 glow（OpenGL）而不是 wgpu：wgpu 要编一整套 Naga/Vulkan 后端，
+# 增量编译一次要几分钟；glow 只依赖系统 OpenGL，这个界面完全用不上 GPU 特性。
+#
+# default-features = false 是为了砍掉 wgpu、accesskit、持久化等默认特性 ——
+# 本项目不需要保存窗口状态，也不需要屏幕阅读器支持。
+eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts"] }
+
+# 系统托盘走裸 Win32（Shell_NotifyIconW），不引入 tray-icon / muda：
+# 那两个 crate 本机 registry 里没有，而且依赖树会明显拖慢编译。
+#
+# 为什么不用 eframe 自带的图标/菜单能力：eframe 只管窗口，没有托盘 API。
+# 也不自己写 winit 平台的托盘 —— 直接一个独立线程跑 GetMessageW 循环最省事，
+# 且完全不需要碰 egui 的消息循环（见 tray.rs 模块头）。
+#
+# 新增的 feature 与 workspace 里已有的会累加，不会覆盖。
+windows = { workspace = true, features = [
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_HiDpi",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+] }
+
+# 合成 contact.db 等扩展库夹具仅用于单测；dev-dependency 不进入离线 GUI 正常依赖树。
+[dev-dependencies]
+rusqlite.workspace = true
+
+[features]
+# 默认完整版提供实时会话/engine 连接入口；--no-default-features 编译纯离线档案版，
+# 启动时不创建网络线程、不连接或拉起 engine、不显示实时发送控件。
+default = ["host"]
+host = []
+# 截图验证用。eframe 的 __screenshot 特性会在渲染第 2 帧后把帧缓冲写成 PNG 并退出，
+# 是本项目唯一能自证「界面渲染正确、中文没变成方块」的手段。
+#
+# 之所以做成可选特性而不是常开：常开时只要环境里残留 EFRAME_SCREENSHOT_TO，
+# 正式版一启动就会自己截图然后退出，用户会以为程序坏了。
+screenshot = ["eframe/__screenshot"]

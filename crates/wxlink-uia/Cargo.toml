@@ -1,0 +1,15 @@
+[package]
+name = "wxlink-uia"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "WxLink 的外部 UIA 自动化：原始树读取、窗口消息输入与发送状态确认"
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+windows.workspace = true

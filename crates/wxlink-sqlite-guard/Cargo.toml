@@ -1,0 +1,13 @@
+[package]
+name = "wxlink-sqlite-guard"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "WxLink 的纯 SQLite 访问护栏：只读 SQL 校验、LIMIT 和 WAL 写入压力探测"
+
+[lints]
+workspace = true
+
+[dependencies]

@@ -1,0 +1,133 @@
+# 微信 4.2.1.57 版 Weixin.dll RVA / 虚表 / SQLite / 结构体 profile
+# 适配来源：2026-12-22 对 C:\Program Files\Tencent\Weixin\4.2.1.57\Weixin.dll 静态分析，
+#   以 4.2.1.52 profile 为起点 + 4.1.15.56 样本做调用图/虚表/指针指纹交叉验证
+#   （分析脚本见 work/adapt-4257/）。本版相对 4.2.1.52 的偏移变化：
+#   create_param2 (0xB5D0) 与 copy_param2 (0x357B0) 地址不变；其余全部后移。
+
+[meta]
+weixin_version = "4.2.1.57"
+dll_size       = 211900976
+dll_sha256     = "1854C90A8A228C3F4E33B355F64E70A82C4C32D99B3DC7314418EC11A84BA7C4"
+
+[rva]
+# block_c / message_c 工厂：分配 0x760，写 block_c vtable (0x96149B8) 并调 message_c ctor (0x73FC10)
+# 定位依据：hub/prep 同版本特征 + "mov ecx,0x760; call wxmalloc; movabs 0x100000001" 精确模式
+factory_a      = 0x06D0A50
+# 微信内部堆分配器（operator new）—— hub +0x69 调用目标；同构函数，序言与 4.1.15.56 逐条一致
+wxmalloc       = 0x7B535B8
+# 构造 A 容器（写 A+0x38 = param1，vtable = 0x98D74C8）—— hub +0xC8 调用目标
+build_param1   = 0x18FBF10
+# 核心派发入口：由 prep_5060 在 +0x158 调用（全库唯一调用方）；内部 +0x2D3 调 create_param2 (0xB5D0)
+dispatch_52f0  = 0x1926DE0
+# 外层发送准备函数（hub 0x19263F0 在 +0x1E5 调用；全库 10 处调用点，与 4.1.15.56 一致）
+prep_5060      = 0x1926B50
+# param1 虚表 slot[2] 发送主函数（内部调 0x1C260 -> 0x1D950、copy_param2、wxmalloc）
+send_message   = 0x1927910
+# param2 构造辅助函数（dispatch 调用目标，地址与 4.2.1.52 相同）
+create_param2  = 0x000B5D0
+# param2 拷贝/SSO 字符串辅助函数（与 4.1.15.56 的 0x5F2B0 字节完全一致，地址与 4.2.1.52 相同）
+copy_param2    = 0x00357B0
+
+[vtable]
+# build_param1 构造的 param1 虚表（[0]=0x1927870, [1]=0x97B0, [2]=0x1927910 send_message）
+param1         = 0x98D74C8
+# message_c 对象主虚表（block_c + 0x90，由 ctor 0x73FC10 写入）
+message_c      = 0x9614A48
+# 外层 refcounted block_c 虚表（factory_a 写入）
+block_c        = 0x96149B8
+
+[global]
+# 0x1C260 读 [0xC27CC08]（对应 4.1.15.56 0x45D10->0xBB92FA0）；0x1D950 读 [rcx+0x310]
+# 2026-12-22 真机实测：向 filehelper 发送成功（seq=129272，read 回读落库，5 个 Weixin 进程 Responding=True）
+dispatcher_root = 0xC27CC08
+sender_offset   = 0x310
+verified        = true
+
+[sqlite]
+# 53/53 函数序言指纹唯一命中（slot[66]=libversion->"3.27.2", slot[67]->3027002）
+api_table      = 0xA0E3260
+# .data 段 win32 VFS 唯一匹配（iVersion=3, szOsFile=96, mxPathname=1040, zName="win32", xOpen=0x5BD4460）
+# 注意另有一个 "win32-none" / "win32-longpath" 的同构结构（0xC0DE1C0），不要混淆
+sqlite3_vfs    = 0xC0DE060
+
+[struct]
+# message_c (0x73FC10) 与基类 ctor (0x73FD10) 确认：
+# 基类初始化 +0xb0 (receiver wxstr)、+0x118、+0x1c8 等；message_c 层初始化 +0x710 (content wxstr)
+# 与 4.2.1.52 偏移完全一致（0x73FD10 无 0x73F480 那种收缩）
+msg_receiver   = 0x0B0
+msg_content    = 0x710
+msg_type       = 0x118
+msg_flag_1c8   = 0x1C8
+
+# 微QT（Qt 5.15.14 静态链入 + mmui/XUI）调用 profile：moc 元数据/虚表/字符串交叉验证
+# 标准 LoadLibrary 专用；Qt GUI 线程回调独立 wxlink_seh_run，M1 只读验证通过后再置 verified = true
+[qt]
+verified = true
+qcore_self_global = 0xC27D710
+# 基类 QApplication 构造虚表与运行时实际派生类 mmui::WeChatApplication 主虚表（MO 0x963C8B0）双白名单
+qapp_vtable = 0x9601788
+qapp_extra_vtable = 0x955BE48
+invoke_method_fn = 0x2870F0
+operator_new = 0x7B535B8
+operator_delete = 0x7B535F4
+qstring_from_utf8 = 0x52EA0
+qarray_data_alloc = 0x697C0
+qstring_dealloc = 0x699F0
+qarray_null_header = 0xBA94280
+vec_dealloc = 0x190FD0
+qwidget_smc = 0x58F280
+qobject_smc = 0x274470
+qwidget_prop_geometry = 3
+qwidget_prop_window_title = 42
+qwidget_prop_visible = 35
+qwidget_prop_style_sheet = 55
+widgets_enum_a = 0x6792D0
+widgets_enum_b = 0x6790A0
+qlabel_ctor = 0x13E61D0
+qlabel_set_text = 0x13E6440
+qobject_set_object_name = 0x26A170
+qwidget_set_parent = 0x58B9C0
+qwidget_set_geometry = 0x586EC0
+qwidget_set_visible = 0x5890D0
+xtextview_smc = 0x8F2450
+deferred_event_ctor = 0x7EA0B0
+post_event = 0x145AF0
+parent_dptr_offset = 0x10
+
+# 防撤回通道2（Call-site E8 单点目标改写；4.2.1.57 已真机验证，[recall_guard].enabled 默认仍为 false）
+# 目标点：0x17aaef0 内部调用公共执行器 0x17aaf90 的 E8（下行 revokemsg 必经点，单点改写 rel32，不改函数序言）
+# xml_ptr_offset：参数对象内指向原始 <sysmsg type="revokemsg"> XML 文本（NUL 结尾 char*）的字段偏移，用于精确读 <session>/<newmsgid>
+[recall]
+verified = true
+call_site_rva = 0x17AAF3A
+target_fn_rva = 0x17AAF90
+expected_call_hex = "e8 51 00 00 00"
+newmsgid_offset = 0x248
+session_offset = 0x270
+ret_value = 1
+xml_ptr_offset = 0x150
+
+# 通道2 主动拦截运行策略（由 profile 维护，不写 bot-config.toml）
+# 默认 enabled=false 守住零 hook；开启后默认全量持续拦截（无人撤回也不脱防）。
+# 心跳自卸（与注入保活同理）：engine 桥接每次 drain（约 0.3s）给 payload 续心跳；只有桥接异常失联超 heartbeat_timeout_ms 且 E8 仍挂着时自动还原并自卸 DLL。
+# heartbeat_timeout_ms 允许 2000..=60000 毫秒（默认 5000），0 = 禁用心跳超时自卸（仍保留 owner 句柄与手动关闭自卸）。
+enabled = false
+all_sessions = true
+filter_session = ""
+dry_run = false
+badge_enabled = true
+badge_text = "已防撤回"
+heartbeat_timeout_ms = 5000
+
+# 微信本体增强绘制（原生 Qt QLabel 叠加标签，零 hook、不读 payload SQLite）
+# 开启后由 engine 桥接托管标准 LoadLibrary 泵：拉取可见消息行摘要，在宿主用只读快照对齐
+# 秒级发送时间、发送者 wxid 与群主/群管理员（chat_room.owner + ext_buffer field 5），再下发 QtSyncEnhance。
+# 与通道2 共用同一标准泵与心跳保活：任一开都维持桥接；全关或心跳超时都清全部标签并自卸 DLL（同 heartbeat_timeout_ms）。
+# placement 可选 beside_bubble（气泡外侧，默认）或 below_bubble（气泡下方，空间不足自动回退并排）。
+[ui_enhance]
+enabled = false
+show_seconds = true
+show_sender_wxid = true
+show_group_role = true
+show_sender_name = true
+placement = "beside_bubble"

@@ -1,0 +1,39 @@
+[package]
+name = "wxlink-bot"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "wxlink-bot"
+path = "src/main.rs"
+required-features = ["host"]
+
+[[test]]
+name = "startup_paths"
+required-features = ["host"]
+
+[features]
+default = ["host"]
+host = ["dep:wxlink-core", "dep:wxlink-ipc", "dep:tracing-subscriber", "dep:windows"]
+
+[dependencies]
+wxlink-assistant.workspace = true
+wxlink-ai.workspace = true
+wxlink-message.workspace = true
+serde_json.workspace = true
+wxlink-core = { workspace = true, optional = true }
+wxlink-ipc = { workspace = true, optional = true }
+tracing.workspace = true
+tracing-subscriber = { workspace = true, features = ["env-filter"], optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, optional = true }
+
+[dev-dependencies]
+wxlink-formats.workspace = true
+serde_json.workspace = true

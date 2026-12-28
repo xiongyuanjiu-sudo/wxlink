@@ -1,0 +1,147 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/wxlink-paths",
+    "crates/wxlink-common",
+    "crates/wxlink-archive",
+    "crates/wxlink-formats",
+    "crates/wxlink-catalog",
+    "crates/wxlink-vault",
+    "crates/wxlink-uia",
+    "crates/wxlink-message",
+    "crates/wxlink-media",
+    "crates/wxlink-sqlite-guard",
+    "crates/wxlink-state",
+    "crates/wxlink-probe",
+    "crates/wxlink-ai",
+    "crates/wxlink-assistant",
+    "crates/wxlink-core",
+    "crates/wxlink-ipc",
+    "crates/wxlink-payload",
+    "crates/wxlink-cli",
+    "crates/wxlink-mcp",
+    "crates/wxlink-bot",
+    "crates/wxlink-engine",
+    "crates/wxlink-gui",
+    "crates/wxlink-inject",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT"
+# 内部工具 crate，不发布到 crates.io（避免 cargo-deny 把内部 path 依赖当公开 crate 报 wildcard）
+publish = false
+
+# 只对工作区成员执行零警告要求，避免把三方依赖的警告升级成编译失败。
+[workspace.lints.rust]
+warnings = "deny"
+
+[workspace.dependencies]
+# 内部
+wxlink-paths = { path = "crates/wxlink-paths" }
+wxlink-common = { path = "crates/wxlink-common" }
+wxlink-archive = { path = "crates/wxlink-archive" }
+wxlink-formats = { path = "crates/wxlink-formats" }
+wxlink-catalog = { path = "crates/wxlink-catalog" }
+wxlink-vault = { path = "crates/wxlink-vault" }
+wxlink-uia = { path = "crates/wxlink-uia" }
+wxlink-message = { path = "crates/wxlink-message", default-features = false }
+wxlink-media = { path = "crates/wxlink-media" }
+wxlink-sqlite-guard = { path = "crates/wxlink-sqlite-guard" }
+wxlink-probe = { path = "crates/wxlink-probe" }
+wxlink-state = { path = "crates/wxlink-state" }
+wxlink-ai = { path = "crates/wxlink-ai" }
+wxlink-assistant = { path = "crates/wxlink-assistant" }
+wxlink-core = { path = "crates/wxlink-core" }
+wxlink-ipc = { path = "crates/wxlink-ipc" }
+
+# 序列化 / 配置
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+regex = "1"
+
+
+# 压缩（消息内容是 zstd）
+zstd = "0.13"
+
+# SQLCipher 解密（AES-256-CBC + HMAC-SHA512）
+aes = "0.8"
+cbc = { version = "0.1", features = ["block-padding"] }
+hmac = "0.12"
+sha2 = "0.10"
+
+# Windows
+windows = { version = "0.58", features = [
+    "Win32_Foundation",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Memory",
+    "Win32_System_Threading",
+    "Win32_System_LibraryLoader",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_Security",
+    # 归档加密需要 BCryptGenRandom 生成随机 salt（不能用时间戳凑合）
+    "Win32_Security_Cryptography",
+    # 限流要判断"现在几点"（静音时段），需要本地时间
+    "Win32_System_Time",
+    # bot 的 Ctrl+C 优雅退出
+    "Win32_System_Console",
+    # 命名管道（GUI <-> engine 的本地控制通道）
+    "Win32_System_Pipes",
+    "Win32_System_IO",
+    # 取本地时间（配额按自然日归零、静音时段判断）
+    "Win32_System_SystemInformation",
+    "Win32_Storage_FileSystem",
+    # HTTPS 客户端（系统 WinHTTP / Schannel，免引入第三方 TLS 依赖体积）
+    "Win32_Networking_WinHttp",
+    # 外部 UIA 自动化：只读无障碍树，写入靠 PostMessage，不注入微信。
+    "Win32_System_Com",
+    "Win32_UI_Accessibility",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Graphics_Gdi",
+] }
+
+# 宿主侧写明文 SQLite（payload 里不能用 —— 会和微信的 sqlite 冲突）
+# 0.41+ 起 bundled SQLite 升到 3.54+，修复 RUSTSEC-2026-0459（WAL 页大小不一致泄露未初始化内存）
+rusqlite = { version = "0.44", features = ["bundled"] }
+
+# 日志 / 错误
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# ============ 构建配置 ============
+#
+# 核心事实：**注入耗时由 DLL 大小决定**。
+#
+# 实测：
+#   debug DLL (3.15 MB) -> 注入 489 ms
+#   release DLL (0.61 MB) -> 注入 127 ms
+#
+# 原因是 LoadLibrary 要把整个 DLL 映射进微信进程，
+# 还要解析导入表、重定位、调用 DllMain。Rust std 初始化很重。
+#
+# 所以：**默认用 release**，调试靠运行时开关（-v / WXLINK_DEBUG），
+# 不靠编译模式。这样只有一份产物，不会用错版本。
+
+[profile.release]
+opt-level = "s"      # 优化体积 —— 直接决定注入速度
+lto = true           # 跨 crate 优化，能砍掉不少 std 代码
+codegen-units = 1
+strip = true         # 去符号，进一步减小体积
+panic = "abort"      # 不用展开栈，能省下可观的代码量
+
+# debug 构建也做基本优化。
+#
+# 纯粹的 debug（opt-level=0）产出的 DLL 有 3.15MB，
+# 而 release 只有 0.61MB。给 debug 加 opt-level=1 后
+# 体积和速度都能改善，同时保留符号方便排查。
+# debug=true 即 debug=2，会把局部变量与完整类型的全量 CodeView 写进每个中间 rlib 和测试 PDB
+# （实测 PDB 16.64 GiB、rlib 4.86 GiB）；dev 已有 opt-level=1，debug=1 只保留行号表与公共符号，
+# 足够 panic backtrace 解析 file:line 与 info.location() 定位，避免磁盘膨胀。
+[profile.dev]
+opt-level = 1
+debug = 1            # 只保留行号表与公共符号供 panic backtrace 解析 file:line，去掉局部变量/完整类型 CodeView 压缩 rlib 与 PDB

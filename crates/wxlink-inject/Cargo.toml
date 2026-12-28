@@ -1,0 +1,20 @@
+[package]
+name = "wxlink-inject"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "inject"
+path = "src/main.rs"
+
+[dependencies]
+# 崩溃留痕在 ipc 层（AGENTS.md：每个可执行文件启动时安装）
+wxlink-ipc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true

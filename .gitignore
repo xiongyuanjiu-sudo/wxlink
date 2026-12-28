@@ -1,0 +1,15 @@
+/target/
+# 运行时状态与个人配置（含微信 wxid 列表/LLM 端点，不随仓库分发）
+/bot-config.toml
+/bot-config.toml.bak-*
+/profiles/*.toml.bak-*
+/bot-state.json
+/bot-drafts.json
+/bot-drafts.json.bak-*
+/runtime/
+/runtime.migrating-*/
+/portable.flag
+/rate-limit.toml
+*.pdb
+*.log
+/work/revoke-probe/

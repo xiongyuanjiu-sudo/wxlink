@@ -1,0 +1,43 @@
+[package]
+name = "wxlink-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+wxlink-common.workspace = true
+wxlink-paths.workspace = true
+wxlink-archive = {workspace = true, features = ["backup"]}
+wxlink-formats.workspace = true
+wxlink-message = {workspace = true,features = ["parser"]}
+wxlink-media.workspace = true
+wxlink-sqlite-guard.workspace = true
+wxlink-probe.workspace = true
+wxlink-state.workspace = true
+wxlink-ai.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+aes.workspace = true
+cbc.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+rusqlite.workspace = true
+md5 = "0.7"
+# 适配工具在 200MB 的 .text 里按字节找唯一序言/调用点，标准库的逐字节循环太慢。
+# memchr 本来就被 regex/rusqlite 间接引入，这里只是直接声明。
+memchr = "2"
+thiserror.workspace = true
+tracing.workspace = true
+# 多模态图片缩放与 JPEG 重编码：只用已缓存的 png/jpeg/bmp 解码特性，不引入额外编码依赖。
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp"] }
+
+[dev-dependencies]
+zstd.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true

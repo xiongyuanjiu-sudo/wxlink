@@ -1,0 +1,82 @@
+# Weixin 4.2.0.52 —— RVA 表
+#
+# 适配新版本 = 复制本文件改名 + 重新填值。代码一行不用改。
+#
+# ===== 本版适配过程（4.1.15.56 -> 4.2.0.52，大版本跳跃）=====
+#
+# 旧方法（字节特征码盲搜）全部失效，和 RVA-ADAPTATION.md 的结论一致。
+# 这次换了三条新路子，都验证成功：
+#
+#   [数据段] 结构特征 + 指针指纹，可以完全自动化
+#     - sqlite3_api_routines：241 槽的 VA 指针表。旧表 231 个非零槽里
+#       111 个函数在新 DLL 中字节完全不变且唯一，按这 111 个指针反查
+#       .rdata 里的表位置 -> 0x9B9F080（111/111 全中）
+#     - sqlite3_vfs：结构特征 {iVersion=3, szOsFile=96, mxPathname=1040,
+#       pNext=NULL, zName -> "win32"} 在 .data 里唯一 -> 0x0B9E0BE0
+#
+#   [代码段] .pdata 函数边界 + capstone 规范化指纹
+#     - .pdata 给出全部 515031 个函数边界，不用猜函数头
+#     - 把 RIP 相对位移归一化后比对助记符序列，比裸字节稳得多
+#     - copy_param2 / wxmalloc 唯一命中
+#
+#   [代码段] 调用图交叉验证（本版最有效的手段）
+#     - dispatch_52f0 只被 prep_5060 调用；prep_5060 只有 10 个调用方
+#     - 旧 hub 0x19E4900 的助记符序列在新版唯一命中 0x196D7A0
+#     - 两者调用目标逐个对应：
+#         旧 wxmalloc . build_param1 . copy_param2 x4 . prep_5060
+#         新 wxmalloc . build_param1 . copy_param2 x4 . prep_5060
+#       => 整条发送链的位置一次全部确定
+#
+#   [模板实例区分] param1 虚表反查
+#     - build_param1 有 4 个字节完全相同的实例（4 套 vtable）
+#     - param1 vtable 布局是 [0]=兄弟函数 [1]=AC50 [2]=send_message
+#     - 只有 vtable[2] 落在那 4 个助记符精确匹配的 send_message 候选上
+#       （且 prep 与 dispatch 间距 0x290 与旧版一致）=> 选 0x93E40E8 那套
+
+[meta]
+weixin_version = "4.2.0.52"
+dll_size       = 204168240
+dll_sha256     = "D733489EEA0B62AF77E1AA61BA645CD941583D2A64FB2D7572DA818D285F8D84"
+
+[rva]
+# 消息对象工厂： void* f(void* out16); out16[0]=obj, out16[1]=blk
+# 指纹： mov ecx,0x7a8 / call wxmalloc / movabs 0x100000001 / lea block_c vtable
+factory_a      = 0x702C50
+# 微信自己的 malloc
+wxmalloc       = 0x776C55C
+# build_param1： f(rcx 不用, rdx=A, r8=&vec3)，写 A+0x38 = param1
+# 注意：本函数有 4 个字节相同的模板实例，这里是最早的那个
+build_param1   = 0x1942AB0
+# 主入口：造 param2 + 派发 send_message
+dispatch_52f0  = 0x196E190
+# 准备层（备选入口）
+prep_5060      = 0x196DF00
+# 真正的发送（纯虚函数，不能裸调；param1 vtable[2]）
+send_message   = 0x196ED70
+# param2 构造 / 深拷贝
+create_param2  = 0x000F590
+copy_param2    = 0x038A10
+
+[vtable]
+param1         = 0x93E40E8
+message_c      = 0x912A468
+block_c        = 0x912A3D8
+
+[global]
+# 全局 dispatcher 根（复制自 4.1.15.56，尚未在 4.2.0.52 实测）
+dispatcher_root = 0xBB92FA0
+# [root + sender_offset] = sender
+sender_offset   = 0x310
+verified        = false
+
+[sqlite]
+# 微信内置 sqlite3 API 表（已用 111/111 指针指纹验证）
+api_table      = 0x9B9F080
+sqlite3_vfs    = 0xB9E0BE0
+
+[struct]
+# 消息对象字段（factory_a 里 mov r8d,0x798 + 后续初始化推断，待实测）
+msg_receiver   = 0x0B0
+msg_content    = 0x758
+msg_type       = 0x118
+msg_flag_1c8   = 0x1C8

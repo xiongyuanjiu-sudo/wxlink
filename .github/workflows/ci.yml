@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  non-injection:
+    name: 非注入测试 / 依赖门禁
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 缓存 cargo 依赖
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-deny.exe
+          key: ${{ runner.os }}-cargo-${{ hashFiles('rust-toolchain.toml', 'dev.ps1', 'Cargo.lock') }}
+
+      - name: 检查构建环境并安装工具链
+        shell: pwsh
+        run: ./dev.ps1 setup
+
+      - name: 格式、Clippy、类型检查、默认测试与依赖门禁
+        shell: pwsh
+        run: ./ci.ps1

@@ -1,0 +1,20 @@
+[package]
+name = "wxlink-vault"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "WxLink 离线扩展库读取：朋友圈、收藏夹、群成员和本地撤回归档"
+
+[lints]
+workspace = true
+
+[dependencies]
+wxlink-common.workspace = true
+wxlink-message = { workspace = true, features = ["parser"] }
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+md5 = "0.7"

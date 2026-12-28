@@ -1,0 +1,11 @@
+# 静态链接 MSVC CRT。
+#
+# 为什么：默认是动态链接，产物依赖 VCRUNTIME140.dll 和一堆
+# api-ms-win-crt-*.dll。目标机器没装 VC++ Redistributable 就跑不起来。
+#
+# 静态链接后，exe 和 dll 都自包含，拷贝即用。
+#
+# 代价：体积增大约 200-300 KB。对一个本来就有 0.5-1 MB 的程序来说可接受。
+
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

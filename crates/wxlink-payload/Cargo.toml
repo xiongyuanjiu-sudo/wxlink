@@ -1,0 +1,22 @@
+[package]
+name = "wxlink-payload"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "wxlink_payload"
+crate-type = ["cdylib"]
+
+[dependencies]
+wxlink-probe.workspace = true
+wxlink-sqlite-guard.workspace = true
+windows.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+# 注入到 Weixin.exe 里运行，不能引入会与宿主冲突的运行时。

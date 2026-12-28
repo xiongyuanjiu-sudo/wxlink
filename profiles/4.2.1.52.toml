@@ -1,0 +1,54 @@
+# 微信 4.2.1.52 版 Weixin.dll RVA / 虚表 / SQLite / 结构体 profile
+# 适配来源：对 C:\Program Files\Tencent\Weixin\4.2.1.52\Weixin.dll 静态反汇编并与 4.1.15.56 对比验证
+
+[meta]
+weixin_version = "4.2.1.52"
+dll_size       = 211798576
+dll_sha256     = "B04DE283DA111BE61DF8CE5201A763D3B9DBF5F83E2BFECDA0FCA463DCBD4DB3"
+
+[rva]
+# block_c / message_c 工厂：分配 0x760，写入 block_c vtable 并调 message_c 构造 (0x73F380)
+factory_a      = 0x06D01C0
+# 微信内部堆分配器（operator new），send_message / build_param1 / create_param2 共用
+wxmalloc       = 0x7B417E8
+# 构造 A 容器（写 A+0x38 = param1，vtable = 0x98C57C8）
+build_param1   = 0x18FBD70
+# 核心派发入口：由 prep_5060 (0x19269B0) 在 +0x290 处调用；内部调 create_param2 (0xB5D0) 与 [param1+0x10]
+dispatch_52f0  = 0x1926C40
+# 外层发送准备函数（hub 0x1926250 调用，全库 10 处调用点）
+prep_5060      = 0x19269B0
+# param1 虚表 slot[2] 发送主函数（内部调 0x1C260 -> 0x1D950、copy_param2、wxmalloc）
+send_message   = 0x1927770
+# param2 构造辅助函数
+create_param2  = 0x000B5D0
+# param2 拷贝/SSO 字符串辅助函数
+copy_param2    = 0x00357B0
+
+[vtable]
+# build_param1 构造的 param1 虚表（[0]=0x19276D0, [1]=0x97B0, [2]=0x1927770 send_message）
+param1         = 0x98C57C8
+# message_c 对象主虚表（block_c + 0x90，由 ctor 0x73F380 写入）
+message_c      = 0x9602D98
+# 外层 refcounted block_c 虚表（factory_a 写入）
+block_c        = 0x9602D08
+
+[global]
+# 静态反汇编已对齐：0x1C260 读 [0xC2654F8]（对应 4.1.15.56 0x45D10->0xBB92FA0），0x1D950 读 [rcx+0x310]
+# 发送链路尚未真机实测发送，按“未真机实测前不强行启用”策略暂保持 verified = false
+dispatcher_root = 0xC2654F8
+sender_offset   = 0x310
+verified        = false
+
+[sqlite]
+# 47/47 指针指纹唯一命中（slot[66]=libversion->"3.27.2", slot[67]->3027002）
+api_table      = 0xA0D04D0
+# .data 段 win32 VFS 唯一匹配（iVersion=3, szOsFile=96, mxPathname=1040, zName="win32", xOpen=0x5BC6730）
+sqlite3_vfs    = 0xC0C7400
+
+[struct]
+# message_c (0x73F380) 与基类 ctor (0x73F480) 确认：
+# 基类在 +0x248..+0x648 较 4.1.15.56 收缩 0x48 字节（0x690 -> 0x648），导致 +0x248 之后字段统一前移 0x48
+msg_receiver   = 0x0B0
+msg_content    = 0x710
+msg_type       = 0x118
+msg_flag_1c8   = 0x1C8

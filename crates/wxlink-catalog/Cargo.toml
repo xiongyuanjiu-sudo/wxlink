@@ -1,0 +1,27 @@
+[package]
+name = "wxlink-catalog"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "WxLink 统一解析档案库：从微信备份快照与外部聊天记录构建可筛选的本地索引"
+
+[lints]
+workspace = true
+
+[dependencies]
+wxlink-common.workspace = true
+wxlink-archive.workspace = true
+wxlink-formats.workspace = true
+wxlink-message.workspace = true
+wxlink-media.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+md5 = "0.7"
+
+[dev-dependencies]
+# 仅测试用：构造合成 V2 密文，验证显式密钥路径；生产代码只读文件、不加密。
+aes.workspace = true

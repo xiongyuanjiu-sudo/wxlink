@@ -1,0 +1,49 @@
+# cargo-deny 配置 —— 依赖安全/许可证/来源门禁
+#
+# 运行: `cargo deny check`（或本机 `build.bat deny check`）
+# CI 使用同一份配置。
+#
+# 为什么只检查 Windows x64 目标：wxlink 是 Windows 注入工具，
+# payload 直接注入 Weixin.exe；其他平台的依赖树永远不会被编译或发布。
+
+[graph]
+targets = [{ triple = "x86_64-pc-windows-msvc" }]
+
+[advisories]
+# v2 采用工作区/依赖清单；发现漏洞默认拒收，ignore 必须写理由并定期复审
+version = 2
+yanked = "deny"
+ignore = []
+
+[licenses]
+# 允许的宽松/主流开源许可证（逐条核对过 Cargo.lock 实际依赖）
+version = 2
+confidence-threshold = 0.8
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unlicense",
+    # egui 默认字体（wxlink-gui 内嵌中文字体回退链依赖 epaint_default_fonts）：
+    # SIL Open Font License 1.1 + Ubuntu Font Licence 1.0，均可再分发/嵌入。
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
+]
+exceptions = []
+
+[bans]
+# 重复版本只告警不阻断（windows/rustix 等间接依赖常出现多版本）
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+skip = []
+skip-tree = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
